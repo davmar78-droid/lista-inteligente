@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6F1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lista Inteligente">
+  <meta name="description" content="Lista Inteligente - listas con recordatorios">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <title>Lista Inteligente</title>
+  <style>
+    :root {
+      --bg: #F4F6F1;
+      --bg-card: #FFFFFF;
+      --bg-soft: #EAEFE3;
+      --bg-hover: #E8EDE2;
+      --border: #DDE4D5;
+      --border-soft: #E8EDE2;
+      --accent: #8FA582;
+      --accent-dark: #5A7A4C;
+      --accent-darker: #3D4F38;
+      --text: #3D4F38;
+      --text-soft: #708268;
+      --text-faint: #A0B095;
+      --warning-bg: #FBE9D7;
+      --warning-text: #B57838;
+      --danger-bg: #F5DDD9;
+      --danger-text: #A04A3D;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #2A2F26;
+        --bg-card: #353B30;
+        --bg-soft: #3D4438;
+        --bg-hover: #424A3D;
+        --border: #4A5240;
+        --border-soft: #3D4438;
+        --accent: #A6BC99;
+        --accent-dark: #C0D2B5;
+        --accent-darker: #DCE6D3;
+        --text: #DCE6D3;
+        --text-soft: #A6BC99;
+        --text-faint: #708268;
+        --warning-bg: #4A3D2A;
+        --warning-text: #E0B07A;
+        --danger-bg: #4A2E2A;
+        --danger-text: #E0918A;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 4px 2px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+    }
+    .logo-text {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    /* Permission banner */
+    .perm-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-soft);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .perm-banner.show { display: flex; }
+    .perm-banner .perm-text { flex: 1; min-width: 180px; }
+
+    /* New list row */
+    .new-list-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    /* Inputs and buttons */
+    input[type="text"], input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--bg-card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="text"]::placeholder { color: var(--text-faint); }
+    input[type="text"]:focus, input[type="datetime-local"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(143, 165, 130, 0.12);
+    }
+    input[type="datetime-local"] {
+      color: var(--text-soft);
+      font-family: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: -0.01em;
+    }
+    button:hover { background: var(--accent-dark); }
+    button:active { transform: scale(0.97); }
+    button.ghost {
+      background: transparent;
+      color: var(--text-soft);
+      border: 0.5px solid var(--border);
+    }
+    button.ghost:hover { background: var(--bg-hover); color: var(--text); }
+    button.danger-ghost {
+      background: transparent;
+      color: var(--danger-text);
+      border: 0.5px solid transparent;
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+    button.danger-ghost:hover { background: var(--danger-bg); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      color: var(--text-soft);
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      border-radius: 0;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { color: var(--text); background: transparent; transform: none; }
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    .tab .count {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 11px;
+      color: var(--accent-dark);
+      background: var(--bg-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    /* List card */
+    .list-card {
+      background: var(--bg-card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+    .list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .list-stats {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+    .list-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Add item form */
+    .add-form {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      padding: 12px;
+      background: var(--bg-soft);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+    .add-form-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    @media (min-width: 540px) {
+      .add-form-row { grid-template-columns: 1fr auto auto; }
+    }
+
+    /* Items */
+    .items { list-style: none; padding: 0; margin: 0; }
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 0.5px solid var(--border-soft);
+      transition: opacity 0.2s;
+    }
+    .item:last-child { border-bottom: none; }
+    .item.done { opacity: 0.55; }
+
+    .check {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid var(--accent);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .check.on {
+      background: var(--accent);
+    }
+    .check svg { display: none; width: 12px; height: 12px; }
+    .check.on svg { display: block; }
+
+    .item-body { flex: 1; min-width: 0; }
+    .item-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .item.done .item-name {
+      text-decoration: line-through;
+      color: var(--text-faint);
+    }
+    .item-meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      color: var(--accent-dark);
+      font-weight: 500;
+    }
+    .pill.due {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+    }
+    .pill.overdue {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .item-del {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      background: transparent;
+      color: var(--text-faint);
+      font-size: 18px;
+      line-height: 1;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .item-del:hover { background: var(--danger-bg); color: var(--danger-text); transform: none; }
+
+    .empty {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-faint);
+      font-size: 13px;
+    }
+    .empty-large {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-faint);
+    }
+    .empty-large svg { margin-bottom: 12px; opacity: 0.6; }
+    .empty-large p { margin: 0; font-size: 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent-darker);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 100;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">
+        <svg class="logo-icon" viewBox="0 0 56 56" fill="none">
+          <rect x="11" y="7" width="30" height="42" rx="3" fill="#F4F6F1" stroke="#8FA582" stroke-width="1.5"/>
+          <line x1="17" y1="17" x2="35" y2="17" stroke="#DDE4D5" stroke-width="1"/>
+          <line x1="17" y1="23" x2="35" y2="23" stroke="#DDE4D5" stroke-width="1"/>
+          <line x1="17" y1="29" x2="31" y2="29" stroke="#DDE4D5" stroke-width="1"/>
+          <line x1="17" y1="35" x2="35" y2="35" stroke="#DDE4D5" stroke-width="1"/>
+          <g transform="rotate(40 39 36)">
+            <rect x="36" y="15" width="2.5" height="24" fill="#8FA582"/>
+            <polygon points="36,39 38.5,39 37.25,42" fill="#3D4F38"/>
+            <rect x="36" y="15" width="2.5" height="3" fill="#5A7A4C"/>
+          </g>
+        </svg>
+        <span class="logo-text">Lista Inteligente</span>
+      </div>
+    </header>
+
+    <div id="permBanner" class="perm-banner">
+      <span class="perm-text" id="permText">Activa las notificaciones para que suenen los avisos.</span>
+      <button id="permBtn" type="button" class="ghost">Activar</button>
+    </div>
+
+    <div class="new-list-row">
+      <input type="text" id="newListName" placeholder="Nueva lista (ej: Maleta Roma)" maxlength="40" />
+      <button type="button" id="addListBtn">Crear</button>
+    </div>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <main id="listView"></main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function() {
+      'use strict';
+      const STORE_KEY = 'listaInteligente_v1';
+      let state = { lists: [], activeId: null };
+      const timers = new Map();
+
+      // ----- storage -----
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (raw) state = JSON.parse(raw);
+        } catch (e) {}
+      }
+      function save() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      // ----- notifications -----
+      function updatePermBanner() {
+        const banner = document.getElementById('permBanner');
+        const text = document.getElementById('permText');
+        const btn = document.getElementById('permBtn');
+        if (!('Notification' in window)) {
+          text.textContent = 'Tu navegador no admite notificaciones. Usa Exportar a Recordatorios.';
+          btn.style.display = 'none';
+          banner.classList.add('show');
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          banner.classList.remove('show');
+        } else if (Notification.permission === 'denied') {
+          text.textContent = 'Notificaciones bloqueadas. Usa Exportar a Recordatorios para alertas en iPhone.';
+          btn.style.display = 'none';
+          banner.classList.add('show');
+        } else {
+          text.textContent = 'Activa las notificaciones para que suenen los avisos.';
+          btn.style.display = 'block';
+          banner.classList.add('show');
+        }
+      }
+
+      function requestPerm() {
+        if (!('Notification' in window)) return;
+        Notification.requestPermission().then(() => updatePermBanner());
+      }
+
+      function scheduleAll() {
+        timers.forEach(t => clearTimeout(t));
+        timers.clear();
+        const now = Date.now();
+        state.lists.forEach(list => {
+          list.items.forEach(item => {
+            if (item.done || !item.remindAt) return;
+            const t = new Date(item.remindAt).getTime();
+            const delay = t - now;
+            if (delay > 0 && delay < 2147483647) {
+              const id = setTimeout(() => fireReminder(list, item), delay);
+              timers.set(item.id, id);
+            }
+          });
+        });
+      }
+
+      function fireReminder(list, item) {
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            const n = new Notification(list.name, {
+              body: item.name,
+              tag: item.id,
+              icon: 'icon-192.png',
+              badge: 'icon-192.png',
+              requireInteraction: true,
+            });
+            n.onclick = () => { window.focus(); n.close(); };
+          }
+        } catch (e) {}
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.type = 'sine';
+          o.frequency.value = 880;
+          g.gain.setValueAtTime(0.0001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+          o.start();
+          setTimeout(() => { o.frequency.value = 660; }, 200);
+          setTimeout(() => { o.stop(); ctx.close(); }, 700);
+        } catch (e) {}
+      }
+
+      // ----- list ops -----
+      function addList(name) {
+        const list = { id: uid(), name: name.trim(), items: [] };
+        state.lists.push(list);
+        state.activeId = list.id;
+        save(); render();
+      }
+      function deleteList(id) {
+        if (!confirm('¿Borrar esta lista entera?')) return;
+        state.lists = state.lists.filter(l => l.id !== id);
+        if (state.activeId === id) state.activeId = state.lists[0]?.id || null;
+        save(); scheduleAll(); render();
+      }
+      function activeList() { return state.lists.find(l => l.id === state.activeId); }
+      function addItem(listId, name, remindAt) {
+        const list = state.lists.find(l => l.id === listId);
+        if (!list) return;
+        list.items.push({ id: uid(), name: name.trim(), remindAt: remindAt || null, done: false, created: Date.now() });
+        save(); scheduleAll(); render();
+      }
+      function toggleItem(listId, itemId) {
+        const list = state.lists.find(l => l.id === listId);
+        const item = list?.items.find(i => i.id === itemId);
+        if (item) { item.done = !item.done; save(); scheduleAll(); render(); }
+      }
+      function deleteItem(listId, itemId) {
+        const list = state.lists.find(l => l.id === listId);
+        if (!list) return;
+        list.items = list.items.filter(i => i.id !== itemId);
+        save(); scheduleAll(); render();
+      }
+      function clearDone(listId) {
+        const list = state.lists.find(l => l.id === listId);
+        if (!list) return;
+        const count = list.items.filter(i => i.done).length;
+        if (!count) { showToast('No hay items completados'); return; }
+        if (!confirm('¿Borrar ' + count + ' items completados?')) return;
+        list.items = list.items.filter(i => !i.done);
+        save(); render();
+      }
+
+      // ----- ICS export -----
+      function pad(n) { return String(n).padStart(2, '0'); }
+      function toICSDate(d) {
+        return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
+               pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+      }
+      function escapeICS(s) {
+        return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+      }
+      function exportListICS(list) {
+        const items = list.items.filter(i => i.remindAt && !i.done);
+        if (!items.length) { showToast('Añade fecha a algún item para exportar'); return; }
+        const now = new Date();
+        let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Lista Inteligente//ES\r\nCALSCALE:GREGORIAN\r\n';
+        items.forEach(item => {
+          const due = new Date(item.remindAt);
+          ics += 'BEGIN:VTODO\r\n';
+          ics += 'UID:' + item.id + '@lista-inteligente\r\n';
+          ics += 'DTSTAMP:' + toICSDate(now) + '\r\n';
+          ics += 'SUMMARY:' + escapeICS(list.name + ': ' + item.name) + '\r\n';
+          ics += 'DUE:' + toICSDate(due) + '\r\n';
+          ics += 'STATUS:NEEDS-ACTION\r\n';
+          ics += 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:PT0M\r\nDESCRIPTION:' + escapeICS(item.name) + '\r\nEND:VALARM\r\n';
+          ics += 'END:VTODO\r\n';
+        });
+        ics += 'END:VCALENDAR\r\n';
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (list.name.replace(/[^a-z0-9]/gi, '_') || 'lista') + '.ics';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Recordatorios exportados');
+      }
+
+      // ----- render helpers -----
+      function fmtDate(iso) {
+        const d = new Date(iso);
+        const now = new Date();
+        const sameDay = d.toDateString() === now.toDateString();
+        const tom = new Date(now); tom.setDate(now.getDate() + 1);
+        const isTom = d.toDateString() === tom.toDateString();
+        const time = pad(d.getHours()) + ':' + pad(d.getMinutes());
+        if (sameDay) return 'Hoy ' + time;
+        if (isTom) return 'Mañana ' + time;
+        const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+        const sameYear = d.getFullYear() === now.getFullYear();
+        return d.getDate() + ' ' + months[d.getMonth()] + (sameYear ? '' : ' ' + d.getFullYear()) + ' · ' + time;
+      }
+      function dueClass(iso) {
+        if (!iso) return '';
+        const t = new Date(iso).getTime();
+        const now = Date.now();
+        if (t < now) return 'overdue';
+        if (t - now < 24 * 3600 * 1000) return 'due';
+        return '';
+      }
+      function escHTML(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // ----- main render -----
+      function render() {
+        const tabs = document.getElementById('tabs');
+        tabs.innerHTML = '';
+        state.lists.forEach(list => {
+          const btn = document.createElement('button');
+          btn.className = 'tab' + (list.id === state.activeId ? ' active' : '');
+          const pending = list.items.filter(i => !i.done).length;
+          btn.innerHTML = escHTML(list.name) + (pending ? ' <span class="count">' + pending + '</span>' : '');
+          btn.onclick = () => { state.activeId = list.id; save(); render(); };
+          tabs.appendChild(btn);
+        });
+
+        const view = document.getElementById('listView');
+        const list = activeList();
+
+        if (!list) {
+          view.innerHTML = `
+            <div class="empty-large">
+              <svg width="64" height="64" viewBox="0 0 56 56" fill="none">
+                <rect x="11" y="7" width="30" height="42" rx="3" fill="none" stroke="#8FA582" stroke-width="1.5" opacity="0.5"/>
+                <line x1="17" y1="17" x2="35" y2="17" stroke="#DDE4D5" stroke-width="1"/>
+                <line x1="17" y1="23" x2="35" y2="23" stroke="#DDE4D5" stroke-width="1"/>
+                <line x1="17" y1="29" x2="31" y2="29" stroke="#DDE4D5" stroke-width="1"/>
+              </svg>
+              <p>Crea tu primera lista para empezar</p>
+            </div>
+          `;
+          return;
+        }
+
+        const total = list.items.length;
+        const done = list.items.filter(i => i.done).length;
+        const withDate = list.items.filter(i => i.remindAt && !i.done).length;
+
+        view.innerHTML = `
+          <div class="list-card">
+            <div class="list-meta">
+              <div class="list-stats">${done} de ${total} completados${withDate ? ' · ' + withDate + ' con recordatorio' : ''}</div>
+              <div class="list-actions">
+                <button type="button" class="ghost" id="exportBtn" title="Exporta a Recordatorios de Apple">📅 Exportar a iPhone</button>
+                <button type="button" class="ghost" id="clearDoneBtn">Limpiar hechos</button>
+                <button type="button" class="danger-ghost" id="delListBtn">Borrar lista</button>
+              </div>
+            </div>
+
+            <div class="add-form">
+              <input type="text" id="itemName" placeholder="¿Qué quieres añadir?" maxlength="80" />
+              <div class="add-form-row">
+                <input type="datetime-local" id="itemDate" />
+                <button type="button" id="addItemBtn">Añadir</button>
+              </div>
+            </div>
+
+            <ul class="items" id="itemsList"></ul>
+          </div>
+        `;
+
+        document.getElementById('exportBtn').onclick = () => exportListICS(list);
+        document.getElementById('clearDoneBtn').onclick = () => clearDone(list.id);
+        document.getElementById('delListBtn').onclick = () => deleteList(list.id);
+
+        const nameInput = document.getElementById('itemName');
+        const dateInput = document.getElementById('itemDate');
+        const addBtn = document.getElementById('addItemBtn');
+        const submit = () => {
+          const name = nameInput.value.trim();
+          if (!name) { nameInput.focus(); return; }
+          const dateVal = dateInput.value;
+          let iso = null;
+          if (dateVal) {
+            const d = new Date(dateVal);
+            if (!isNaN(d)) iso = d.toISOString();
+          }
+          addItem(list.id, name, iso);
+          nameInput.value = ''; dateInput.value = '';
+          nameInput.focus();
+        };
+        addBtn.onclick = submit;
+        nameInput.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+
+        const itemsList = document.getElementById('itemsList');
+        if (!list.items.length) {
+          itemsList.innerHTML = '<div class="empty">Lista vacía. Añade tu primer item arriba.</div>';
+        } else {
+          const sorted = [...list.items].sort((a, b) => {
+            if (a.done !== b.done) return a.done ? 1 : -1;
+            if (a.remindAt && b.remindAt) return new Date(a.remindAt) - new Date(b.remindAt);
+            if (a.remindAt) return -1;
+            if (b.remindAt) return 1;
+            return a.created - b.created;
+          });
+          sorted.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'item' + (item.done ? ' done' : '');
+            const dc = dueClass(item.remindAt);
+            li.innerHTML = `
+              <div class="check ${item.done ? 'on' : ''}" role="checkbox" aria-checked="${item.done}" tabindex="0">
+                <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L5 9.5L10 3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="item-body">
+                <div class="item-name">${escHTML(item.name)}</div>
+                ${item.remindAt ? `<div class="item-meta"><span class="pill ${dc}">${dc === 'overdue' ? '⏰ ' : ''}${escHTML(fmtDate(item.remindAt))}</span></div>` : ''}
+              </div>
+              <button type="button" class="item-del" aria-label="Eliminar">×</button>
+            `;
+            const check = li.querySelector('.check');
+            check.onclick = () => toggleItem(list.id, item.id);
+            check.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleItem(list.id, item.id); } };
+            li.querySelector('.item-del').onclick = () => deleteItem(list.id, item.id);
+            itemsList.appendChild(li);
+          });
+        }
+      }
+
+      // ----- init -----
+      load();
+      if (!state.lists.length) {
+        state.lists = [
+          {
+            id: uid(), name: 'Compra', items: [
+              { id: uid(), name: 'Leche', remindAt: null, done: false, created: Date.now() },
+              { id: uid(), name: 'Pan', remindAt: null, done: false, created: Date.now() + 1 },
+              { id: uid(), name: 'Tomates', remindAt: null, done: false, created: Date.now() + 2 },
+            ]
+          },
+          {
+            id: uid(), name: 'Maleta', items: [
+              { id: uid(), name: 'Cargador móvil', remindAt: null, done: false, created: Date.now() },
+              { id: uid(), name: 'Pasaporte', remindAt: null, done: false, created: Date.now() + 1 },
+            ]
+          },
+        ];
+        state.activeId = state.lists[0].id;
+        save();
+      }
+
+      document.getElementById('addListBtn').onclick = () => {
+        const inp = document.getElementById('newListName');
+        const name = inp.value.trim();
+        if (!name) { inp.focus(); return; }
+        addList(name);
+        inp.value = '';
+      };
+      document.getElementById('newListName').onkeydown = (e) => {
+        if (e.key === 'Enter') document.getElementById('addListBtn').click();
+      };
+      document.getElementById('permBtn').onclick = requestPerm;
+
+      updatePermBanner();
+      scheduleAll();
+      render();
+
+      // Reschedule when tab regains focus
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) scheduleAll();
+      });
+
+      // Register service worker for PWA
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
